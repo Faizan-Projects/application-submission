@@ -1,0 +1,50 @@
+import datetime
+import hashlib
+import hmac
+import json
+import os
+import requests
+
+URL = "https://b12.io/apply/submission"
+SECRET = b"hello-there-from-b12"
+
+payload = {
+    "timestamp": datetime.datetime.utcnow().isoformat(timespec="milliseconds") + "Z",
+    "name": "Faizan Khan",
+    "email": "faizank2026@outlook.com",
+
+    "resume_link": "https://drive.google.com/file/d/1OepYK1ZVD_ULR7USszrW0g0xMSdZtzy-/view?usp=sharing",
+
+    "repository_link": "https://github.com/Faizan-Projects/application-submission",
+
+    "action_run_link": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+}
+
+body = json.dumps(
+    payload,
+    separators=(",", ":"),
+    sort_keys=True
+).encode("utf-8")
+
+signature = hmac.new(
+    SECRET,
+    body,
+    hashlib.sha256
+).hexdigest()
+
+headers = {
+    "Content-Type": "application/json",
+    "X-Signature-256": f"sha256={signature}",
+}
+
+response = requests.post(
+    URL,
+    data=body,
+    headers=headers
+)
+
+response.raise_for_status()
+
+result = response.json()
+
+print("Receipt:", result["receipt"])
